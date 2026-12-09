@@ -88,6 +88,7 @@ Use <b>!</b> para consola y <b>/</b> para comandos del agente.</div>
 
 <script>
 const BASE = "http://localhost:8000";
+const BASE_APP = location.origin;
 const TOKEN = "patria_app_2026";
 const chat = document.getElementById('chat');
 const texto = document.getElementById('texto');
@@ -99,9 +100,20 @@ function entrar(clave) {
   localStorage.setItem('patria_token', clave);
   login.style.display = 'none';
 }
-function oauth(proveedor) {
-  document.getElementById('msg-login').textContent =
-    'Login con ' + proveedor + ' pendiente: falta el Client ID de Meta/Google/GitHub. Use la clave por ahora.';
+async function oauth(proveedor) {
+  const m = document.getElementById('msg-login');
+  m.textContent = 'Consultando configuración…';
+  try {
+    const r = await fetch(BASE + '/api/app/auth/estado');
+    const d = await r.json();
+    if (!d[proveedor]) {
+      m.textContent = 'Falta el Client ID de ' + proveedor + '. Use la clave por ahora.';
+      return;
+    }
+    location.href = BASE + '/api/app/auth/' + proveedor + '/start';
+  } catch (e) {
+    m.textContent = 'No puedo alcanzar ORIGEN.';
+  }
 }
 function entrarLocal() {
   const v = document.getElementById('clave').value.trim();
@@ -109,7 +121,14 @@ function entrarLocal() {
   else document.getElementById('msg-login').textContent = 'Clave incorrecta.';
 }
 
-if (localStorage.getItem('patria_token') === TOKEN) login.style.display = 'none';
+// Retorno del OAuth: ?sesion=...
+const qs = new URLSearchParams(location.search);
+if (qs.get('sesion')) {
+  localStorage.setItem('patria_sesion', qs.get('sesion'));
+  history.replaceState({}, '', '/');
+}
+if (localStorage.getItem('patria_sesion')) login.style.display = 'none';
+else if (localStorage.getItem('patria_token') === TOKEN) login.style.display = 'none';
 
 function burbuja(clase, contenido, fuente, mono) {
   const d = document.createElement('div');
