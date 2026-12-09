@@ -12,7 +12,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{background:var(--f);color:#e9e9ef;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#000;border-bottom:1px solid var(--b);position:sticky;top:0;z-index:5}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#000;border-bottom:1px solid var(--b)}
 header img{width:40px;height:40px;border-radius:9px}
 header b{font-size:16px}
 header span{display:block;font-family:Consolas,monospace;font-size:10px;letter-spacing:2px;color:var(--n)}
@@ -21,19 +21,45 @@ main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:
 .msg{max-width:86%;padding:11px 14px;border-radius:14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word}
 .patria{background:var(--p);border:1px solid var(--b);border-bottom-left-radius:4px;align-self:flex-start}
 .yo{background:var(--n);color:#000;border-bottom-right-radius:4px;align-self:flex-end;font-weight:600}
+.mono{font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap}
 .fuente{display:block;margin-top:6px;font-family:Consolas,monospace;font-size:10px;color:#6f6f7a}
-footer{padding:12px;background:#000;border-top:1px solid var(--b);display:flex;gap:8px;align-items:flex-end}
+#sugerencias{display:flex;gap:8px;padding:0 12px 8px;overflow-x:auto;background:#000}
+.chip{background:#15151a;border:1px solid var(--b);color:var(--g);font-size:12px;font-weight:600;padding:8px 12px;border-radius:16px;white-space:nowrap;flex:0 0 auto}
+.chip:active{border-color:var(--n);color:#fff}
+footer{padding:10px 12px;background:#000;border-top:1px solid var(--b);display:flex;gap:8px;align-items:flex-end}
 textarea{flex:1;background:var(--p);border:1px solid var(--b);border-radius:10px;color:#fff;font-size:15px;padding:11px 12px;resize:none;max-height:110px;font-family:inherit}
 textarea:focus{outline:1px solid var(--n)}
 button{background:var(--n);border:0;color:#000;font-weight:800;font-size:14px;padding:12px 16px;border-radius:10px}
+button.sec{background:#15151a;color:#e9e9ef;border:1px solid var(--b);font-weight:600}
 button:disabled{opacity:.5}
+#voz{background:#15151a;color:var(--n);border:1px solid var(--b);font-size:18px;padding:10px 14px;border-radius:10px}
+#voz.grabando{border-color:var(--n);background:#2a1200}
+.login{position:fixed;inset:0;background:var(--f);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50}
+.login .caja{max-width:380px;width:100%;text-align:center}
+.login img{width:88px;height:88px;border-radius:18px}
+.login h1{font-size:24px;margin:16px 0 6px}
+.login p{color:var(--g);font-size:13px;margin-bottom:20px}
+.login button{width:100%;margin-bottom:10px}
+.login input{width:100%;background:var(--p);border:1px solid var(--b);color:#fff;padding:12px;border-radius:10px;margin-bottom:10px;font-size:14px}
 .aviso{align-self:center;font-size:12px;color:var(--g);text-align:center;padding:8px}
 .aviso a{color:var(--n)}
-.chip{background:#15151a;border:1px solid #26262c;color:#a3a3af;font-size:12px;font-weight:600;padding:8px 12px;border-radius:16px;white-space:nowrap;flex:0 0 auto}
-.chip:active{border-color:var(--n);color:#fff}
 </style>
 </head>
 <body>
+
+<div class="login" id="login">
+  <div class="caja">
+    <img src="icono_192.png" alt="Patria">
+    <h1>PATRIA IA</h1>
+    <p>Entre para hablar con el asistente de APK Servicios Tecnológicos.</p>
+    <button onclick="oauth('gmail')">Entrar con Gmail</button>
+    <button class="sec" onclick="oauth('github')">Entrar con GitHub</button>
+    <input id="clave" type="password" placeholder="o use su clave de acceso">
+    <button class="sec" onclick="entrarLocal()">Entrar con clave</button>
+    <p id="msg-login" style="margin-top:14px"></p>
+  </div>
+</div>
+
 <header>
   <img src="icono_192.png" alt="Patria">
   <div><b>Patria IA</b><span>APK · CIBERDEFENSA</span></div>
@@ -41,71 +67,103 @@ button:disabled{opacity:.5}
 </header>
 
 <main id="chat">
-  <div class="msg patria">Buenas. Soy Patria, de APK Servicios Tecnológicos.
-Pregúnteme por precios, servicios o defensa. Respondo con el informe que lo respalde.</div>
+  <div class="msg patria">Buenas. Soy Patria.
+Pregúnteme por precios, servicios o defensa.
+Use <b>!</b> para consola y <b>/</b> para comandos del agente.</div>
 </main>
 
-<div id="sugerencias" style="display:flex;gap:8px;padding:0 12px 8px;overflow-x:auto;background:#000">
+<div id="sugerencias">
   <button class="chip" data-q="precio de los servicios">Precios</button>
   <button class="chip" data-q="catálogo de servicios">Catálogo</button>
   <button class="chip" data-q="qué es la ciberdefensa de APK">Ciberdefensa</button>
-  <button class="chip" data-q="estado de defensa de venezuela">Defensa VE</button>
+  <button class="chip" data-q="/estado">/estado</button>
+  <button class="chip" data-q="!uptime">!uptime</button>
 </div>
+
 <footer>
-  <textarea id="texto" rows="1" placeholder="Escriba su pregunta…"></textarea>
+  <button id="voz" title="Hablar">🎙</button>
+  <textarea id="texto" rows="1" placeholder="Escriba, hable o use ! y /"></textarea>
   <button id="enviar">Enviar</button>
 </footer>
 
 <script>
-const API = "http://localhost:8000/api/app/chat";
+const BASE = "http://localhost:8000";
 const TOKEN = "patria_app_2026";
 const chat = document.getElementById('chat');
 const texto = document.getElementById('texto');
 const boton = document.getElementById('enviar');
 const estado = document.getElementById('estado');
+const login = document.getElementById('login');
 
-function burbuja(clase, contenido, fuente) {
+function entrar(clave) {
+  localStorage.setItem('patria_token', clave);
+  login.style.display = 'none';
+}
+function oauth(proveedor) {
+  document.getElementById('msg-login').textContent =
+    'Login con ' + proveedor + ' pendiente: falta el Client ID de Meta/Google/GitHub. Use la clave por ahora.';
+}
+function entrarLocal() {
+  const v = document.getElementById('clave').value.trim();
+  if (v === TOKEN) entrar(v);
+  else document.getElementById('msg-login').textContent = 'Clave incorrecta.';
+}
+
+if (localStorage.getItem('patria_token') === TOKEN) login.style.display = 'none';
+
+function burbuja(clase, contenido, fuente, mono) {
   const d = document.createElement('div');
-  d.className = 'msg ' + clase;
+  d.className = 'msg ' + clase + (mono ? ' mono' : '');
   d.textContent = contenido;
   if (fuente) {
     const f = document.createElement('span');
-    f.className = 'fuente';
-    f.textContent = 'fuente: ' + fuente;
+    f.className = 'fuente'; f.textContent = 'fuente: ' + fuente;
     d.appendChild(f);
   }
-  chat.appendChild(d);
-  chat.scrollTop = chat.scrollHeight;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
   return d;
 }
 
 function avisoTelegram() {
   const d = document.createElement('div');
   d.className = 'aviso';
-  d.innerHTML = 'No puedo alcanzar ORIGEN.<br>Conecte el teléfono por USB o <a href="https://t.me/PatriaApk_bot">hable por Telegram</a>.';
-  chat.appendChild(d);
-  chat.scrollTop = chat.scrollHeight;
+  d.innerHTML = 'No puedo alcanzar ORIGEN.<br>Conecte el USB o <a href="https://t.me/PatriaApk_bot">hable por Telegram</a>.';
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
 }
 
-async function enviar() {
-  const t = texto.value.trim();
-  if (!t) return;
-  burbuja('yo', t);
-  texto.value = '';
-  texto.style.height = 'auto';
-  boton.disabled = true;
-
+async function preguntar(t) {
   const esperando = burbuja('patria', '…');
   try {
-    const r = await fetch(API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-App-Token': TOKEN },
-      body: JSON.stringify({ mensaje: t })
-    });
-    const d = await r.json();
-    esperando.remove();
-    burbuja('patria', d.respuesta || 'Sin respuesta.', d.fuente || '');
+    if (t.startsWith('!')) {
+      const r = await fetch(BASE + '/api/app/shell', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-App-Token': TOKEN },
+        body: JSON.stringify({ comando: t.slice(1), confirmacion: t.includes('CONFIRMO') ? 'CONFIRMO' : '' })
+      });
+      const d = await r.json();
+      esperando.remove();
+      burbuja('patria', d.salida || d.detail || 'Sin salida.', '', true);
+    } else if (t.startsWith('/')) {
+      const r = await fetch(BASE + '/api/app/agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-App-Token': TOKEN },
+        body: JSON.stringify({ comando: t })
+      });
+      const d = await r.json();
+      esperando.remove();
+      burbuja('patria', d.salida || d.detail || 'Sin salida.', '', true);
+    } else {
+      const r = await fetch(BASE + '/api/app/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-App-Token': TOKEN },
+        body: JSON.stringify({ mensaje: t })
+      });
+      const d = await r.json();
+      esperando.remove();
+      burbuja('patria', d.respuesta || d.detail || 'Sin respuesta.', d.fuente || '');
+    }
     estado.textContent = 'EN LÍNEA';
+    contarUso(t);
   } catch (e) {
     esperando.remove();
     avisoTelegram();
@@ -116,6 +174,55 @@ async function enviar() {
   }
 }
 
+function enviar() {
+  const t = texto.value.trim();
+  if (!t) return;
+  burbuja('yo', t);
+  texto.value = ''; texto.style.height = 'auto';
+  boton.disabled = true;
+  preguntar(t);
+}
+
+// Consola evolutiva: la interfaz aprende del uso
+function contarUso(cmd) {
+  const uso = JSON.parse(localStorage.getItem('patria_uso') || '{}');
+  uso[cmd] = (uso[cmd] || 0) + 1;
+  localStorage.setItem('patria_uso', JSON.stringify(uso));
+  pintarSugerencias();
+}
+function pintarSugerencias() {
+  const uso = JSON.parse(localStorage.getItem('patria_uso') || '{}');
+  const top = Object.entries(uso).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (!top.length) return;
+  const cont = document.getElementById('sugerencias');
+  cont.innerHTML = '';
+  top.forEach(([cmd]) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = cmd.length > 18 ? cmd.slice(0, 18) + '…' : cmd;
+    b.onclick = () => { texto.value = cmd; enviar(); };
+    cont.appendChild(b);
+  });
+}
+pintarSugerencias();
+
+// Voz
+const vozBtn = document.getElementById('voz');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) {
+  vozBtn.onclick = () => alert('Este navegador no soporta dictado por voz.');
+} else {
+  const rec = new SR();
+  rec.lang = 'es-VE'; rec.interimResults = false; rec.maxAlternatives = 1;
+  vozBtn.onclick = () => { try { rec.start(); } catch (e) {} };
+  rec.onstart = () => vozBtn.classList.add('grabando');
+  rec.onend = () => vozBtn.classList.remove('grabando');
+  rec.onresult = (ev) => {
+    texto.value = ev.results[0][0].transcript;
+    enviar();
+  };
+  rec.onerror = () => { vozBtn.classList.remove('grabando'); };
+}
+
 boton.onclick = enviar;
 texto.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); }
@@ -124,13 +231,12 @@ texto.addEventListener('input', () => {
   texto.style.height = 'auto';
   texto.style.height = Math.min(texto.scrollHeight, 110) + 'px';
 });
-
-fetch(API.replace('/chat', '/salud')).then(r => r.ok ? estado.textContent = 'EN LÍNEA' : estado.textContent = 'SIN ORIGEN')
-  .catch(() => estado.textContent = 'SIN ORIGEN');
-
-document.querySelectorAll('.chip').forEach(c => {
+document.querySelectorAll('.chip[data-q]').forEach(c => {
   c.onclick = () => { texto.value = c.dataset.q; enviar(); };
 });
+
+fetch(BASE + '/api/app/salud').then(r => estado.textContent = r.ok ? 'EN LÍNEA' : 'SIN ORIGEN')
+  .catch(() => estado.textContent = 'SIN ORIGEN');
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
