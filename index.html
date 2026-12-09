@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Patria IA</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#fb5d06">
+<link rel="apple-touch-icon" href="icono_192.png">
+<style>
+:root{--n:#fb5d06;--f:#08080a;--p:#121216;--b:#26262c}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--f);color:#e9e9ef;font-family:Arial,Helvetica,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.tarjeta{width:100%;max-width:420px;text-align:center}
+.logo{width:96px;height:96px;border-radius:18px;box-shadow:0 10px 40px rgba(251,93,6,.25)}
+h1{font-size:26px;margin:18px 0 4px;letter-spacing:-.5px}
+h1 span{color:var(--n)}
+p{color:#a3a3af;font-size:14px;margin-bottom:22px}
+.opciones{display:grid;gap:10px}
+a.op{display:block;padding:16px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px}
+a.principal{background:var(--n);color:#000}
+a.sec{background:var(--p);border:1px solid var(--b);color:#e9e9ef}
+a.op:active{transform:scale(.98)}
+small{display:block;margin-top:22px;color:#5a5a66;font-size:11px;font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="tarjeta">
+  <img class="logo" src="icono_512.png" alt="Patria IA">
+  <h1>PATRIA <span>IA</span></h1>
+  <p>Asistente y ciberdefensa de APK Servicios Tecnológicos</p>
+
+  <div class="opciones">
+    <a class="op principal" href="https://t.me/PatriaApk_bot">Hablar con Patria</a>
+    <a class="op sec" href="https://apktecnicell.github.io/apk-web/">Sitio de APK</a>
+    <a class="op sec" href="https://apktecnicell.github.io/apk-servicios/">Catálogo y precios</a>
+    <a class="op sec" href="mailto:apktecnicell20@gmail.com?subject=CIBER">Pedir diagnóstico gratis</a>
+  </div>
+
+  <small id="estado">cargando…</small>
+</div>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+const e = document.getElementById('estado');
+e.textContent = navigator.onLine ? 'EN LÍNEA · RIF J-40928048-9' : 'SIN CONEXIÓN · modo local';
+window.addEventListener('online', () => e.textContent = 'EN LÍNEA · RIF J-40928048-9');
+window.addEventListener('offline', () => e.textContent = 'SIN CONEXIÓN · modo local');
+</script>
+</body>
+</html>
