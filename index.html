@@ -29,6 +29,8 @@ button{background:var(--n);border:0;color:#000;font-weight:800;font-size:14px;pa
 button:disabled{opacity:.5}
 .aviso{align-self:center;font-size:12px;color:var(--g);text-align:center;padding:8px}
 .aviso a{color:var(--n)}
+.chip{background:#15151a;border:1px solid #26262c;color:#a3a3af;font-size:12px;font-weight:600;padding:8px 12px;border-radius:16px;white-space:nowrap;flex:0 0 auto}
+.chip:active{border-color:var(--n);color:#fff}
 </style>
 </head>
 <body>
@@ -43,6 +45,12 @@ button:disabled{opacity:.5}
 Pregúnteme por precios, servicios o defensa. Respondo con el informe que lo respalde.</div>
 </main>
 
+<div id="sugerencias" style="display:flex;gap:8px;padding:0 12px 8px;overflow-x:auto;background:#000">
+  <button class="chip" data-q="precio de los servicios">Precios</button>
+  <button class="chip" data-q="catálogo de servicios">Catálogo</button>
+  <button class="chip" data-q="qué es la ciberdefensa de APK">Ciberdefensa</button>
+  <button class="chip" data-q="estado de defensa de venezuela">Defensa VE</button>
+</div>
 <footer>
   <textarea id="texto" rows="1" placeholder="Escriba su pregunta…"></textarea>
   <button id="enviar">Enviar</button>
@@ -50,6 +58,7 @@ Pregúnteme por precios, servicios o defensa. Respondo con el informe que lo res
 
 <script>
 const API = "http://localhost:8000/api/app/chat";
+const TOKEN = "patria_app_2026";
 const chat = document.getElementById('chat');
 const texto = document.getElementById('texto');
 const boton = document.getElementById('enviar');
@@ -90,7 +99,7 @@ async function enviar() {
   try {
     const r = await fetch(API, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-App-Token': TOKEN },
       body: JSON.stringify({ mensaje: t })
     });
     const d = await r.json();
@@ -118,6 +127,10 @@ texto.addEventListener('input', () => {
 
 fetch(API.replace('/chat', '/salud')).then(r => r.ok ? estado.textContent = 'EN LÍNEA' : estado.textContent = 'SIN ORIGEN')
   .catch(() => estado.textContent = 'SIN ORIGEN');
+
+document.querySelectorAll('.chip').forEach(c => {
+  c.onclick = () => { texto.value = c.dataset.q; enviar(); };
+});
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
