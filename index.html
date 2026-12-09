@@ -8,43 +8,118 @@
 <meta name="theme-color" content="#fb5d06">
 <link rel="apple-touch-icon" href="icono_192.png">
 <style>
-:root{--n:#fb5d06;--f:#08080a;--p:#121216;--b:#26262c}
+:root{--n:#fb5d06;--f:#08080a;--p:#121216;--b:#26262c;--g:#a3a3af}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--f);color:#e9e9ef;font-family:Arial,Helvetica,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-.tarjeta{width:100%;max-width:420px;text-align:center}
-.logo{width:96px;height:96px;border-radius:18px;box-shadow:0 10px 40px rgba(251,93,6,.25)}
-h1{font-size:26px;margin:18px 0 4px;letter-spacing:-.5px}
-h1 span{color:var(--n)}
-p{color:#a3a3af;font-size:14px;margin-bottom:22px}
-.opciones{display:grid;gap:10px}
-a.op{display:block;padding:16px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px}
-a.principal{background:var(--n);color:#000}
-a.sec{background:var(--p);border:1px solid var(--b);color:#e9e9ef}
-a.op:active{transform:scale(.98)}
-small{display:block;margin-top:22px;color:#5a5a66;font-size:11px;font-family:Consolas,monospace}
+html,body{height:100%}
+body{background:var(--f);color:#e9e9ef;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#000;border-bottom:1px solid var(--b);position:sticky;top:0;z-index:5}
+header img{width:40px;height:40px;border-radius:9px}
+header b{font-size:16px}
+header span{display:block;font-family:Consolas,monospace;font-size:10px;letter-spacing:2px;color:var(--n)}
+#estado{margin-left:auto;font-family:Consolas,monospace;font-size:10px;color:var(--g)}
+main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:86%;padding:11px 14px;border-radius:14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word}
+.patria{background:var(--p);border:1px solid var(--b);border-bottom-left-radius:4px;align-self:flex-start}
+.yo{background:var(--n);color:#000;border-bottom-right-radius:4px;align-self:flex-end;font-weight:600}
+.fuente{display:block;margin-top:6px;font-family:Consolas,monospace;font-size:10px;color:#6f6f7a}
+footer{padding:12px;background:#000;border-top:1px solid var(--b);display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;background:var(--p);border:1px solid var(--b);border-radius:10px;color:#fff;font-size:15px;padding:11px 12px;resize:none;max-height:110px;font-family:inherit}
+textarea:focus{outline:1px solid var(--n)}
+button{background:var(--n);border:0;color:#000;font-weight:800;font-size:14px;padding:12px 16px;border-radius:10px}
+button:disabled{opacity:.5}
+.aviso{align-self:center;font-size:12px;color:var(--g);text-align:center;padding:8px}
+.aviso a{color:var(--n)}
 </style>
 </head>
 <body>
-<div class="tarjeta">
-  <img class="logo" src="icono_512.png" alt="Patria IA">
-  <h1>PATRIA <span>IA</span></h1>
-  <p>Asistente y ciberdefensa de APK Servicios Tecnológicos</p>
+<header>
+  <img src="icono_192.png" alt="Patria">
+  <div><b>Patria IA</b><span>APK · CIBERDEFENSA</span></div>
+  <div id="estado">…</div>
+</header>
 
-  <div class="opciones">
-    <a class="op principal" href="https://t.me/PatriaApk_bot">Hablar con Patria</a>
-    <a class="op sec" href="https://apktecnicell.github.io/apk-web/">Sitio de APK</a>
-    <a class="op sec" href="https://apktecnicell.github.io/apk-servicios/">Catálogo y precios</a>
-    <a class="op sec" href="mailto:apktecnicell20@gmail.com?subject=CIBER">Pedir diagnóstico gratis</a>
-  </div>
+<main id="chat">
+  <div class="msg patria">Buenas. Soy Patria, de APK Servicios Tecnológicos.
+Pregúnteme por precios, servicios o defensa. Respondo con el informe que lo respalde.</div>
+</main>
 
-  <small id="estado">cargando…</small>
-</div>
+<footer>
+  <textarea id="texto" rows="1" placeholder="Escriba su pregunta…"></textarea>
+  <button id="enviar">Enviar</button>
+</footer>
+
 <script>
+const API = "http://localhost:8000/api/app/chat";
+const chat = document.getElementById('chat');
+const texto = document.getElementById('texto');
+const boton = document.getElementById('enviar');
+const estado = document.getElementById('estado');
+
+function burbuja(clase, contenido, fuente) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + clase;
+  d.textContent = contenido;
+  if (fuente) {
+    const f = document.createElement('span');
+    f.className = 'fuente';
+    f.textContent = 'fuente: ' + fuente;
+    d.appendChild(f);
+  }
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+  return d;
+}
+
+function avisoTelegram() {
+  const d = document.createElement('div');
+  d.className = 'aviso';
+  d.innerHTML = 'No puedo alcanzar ORIGEN.<br>Conecte el teléfono por USB o <a href="https://t.me/PatriaApk_bot">hable por Telegram</a>.';
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function enviar() {
+  const t = texto.value.trim();
+  if (!t) return;
+  burbuja('yo', t);
+  texto.value = '';
+  texto.style.height = 'auto';
+  boton.disabled = true;
+
+  const esperando = burbuja('patria', '…');
+  try {
+    const r = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mensaje: t })
+    });
+    const d = await r.json();
+    esperando.remove();
+    burbuja('patria', d.respuesta || 'Sin respuesta.', d.fuente || '');
+    estado.textContent = 'EN LÍNEA';
+  } catch (e) {
+    esperando.remove();
+    avisoTelegram();
+    estado.textContent = 'SIN ORIGEN';
+  } finally {
+    boton.disabled = false;
+    texto.focus();
+  }
+}
+
+boton.onclick = enviar;
+texto.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); }
+});
+texto.addEventListener('input', () => {
+  texto.style.height = 'auto';
+  texto.style.height = Math.min(texto.scrollHeight, 110) + 'px';
+});
+
+fetch(API.replace('/chat', '/salud')).then(r => r.ok ? estado.textContent = 'EN LÍNEA' : estado.textContent = 'SIN ORIGEN')
+  .catch(() => estado.textContent = 'SIN ORIGEN');
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
-const e = document.getElementById('estado');
-e.textContent = navigator.onLine ? 'EN LÍNEA · RIF J-40928048-9' : 'SIN CONEXIÓN · modo local';
-window.addEventListener('online', () => e.textContent = 'EN LÍNEA · RIF J-40928048-9');
-window.addEventListener('offline', () => e.textContent = 'SIN CONEXIÓN · modo local');
 </script>
 </body>
 </html>
