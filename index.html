@@ -89,15 +89,27 @@ Use <b>!</b> para consola y <b>/</b> para comandos del agente.</div>
 <script>
 const BASE = "http://localhost:8000";
 const BASE_APP = location.origin;
-const TOKEN = "patria_app_2026";
+let TOKEN = localStorage.getItem('patria_token') || "";
+let SESION = localStorage.getItem('patria_sesion') || "";
+let ROL = "desconocido";
+
+function cabeceras(json) {
+  const h = {};
+  if (json) h['Content-Type'] = 'application/json';
+  if (TOKEN) h['X-App-Token'] = TOKEN;
+  if (SESION) h['Authorization'] = 'Bearer ' + SESION;
+  return h;
+}
 const chat = document.getElementById('chat');
 const texto = document.getElementById('texto');
 const boton = document.getElementById('enviar');
 const estado = document.getElementById('estado');
 const login = document.getElementById('login');
 
-function entrar(clave) {
+async function entrar(clave) {
+  TOKEN = clave;
   localStorage.setItem('patria_token', clave);
+  await cargarRol();
   login.style.display = 'none';
 }
 async function oauth(proveedor) {
@@ -115,10 +127,31 @@ async function oauth(proveedor) {
     m.textContent = 'No puedo alcanzar ORIGEN.';
   }
 }
-function entrarLocal() {
+async function entrarLocal() {
   const v = document.getElementById('clave').value.trim();
-  if (v === TOKEN) entrar(v);
-  else document.getElementById('msg-login').textContent = 'Clave incorrecta.';
+  if (!v) return;
+  const r = await fetch(BASE + '/api/app/rol', { headers: { 'X-App-Token': v } }).catch(() => null);
+  if (r && r.ok) {
+    const d = await r.json();
+    if (d.ok) { await entrar(v); return; }
+  }
+  document.getElementById('msg-login').textContent = 'Clave incorrecta.';
+}
+
+async function cargarRol() {
+  try {
+    const r = await fetch(BASE + '/api/app/rol', { headers: cabeceras(false) });
+    const d = await r.json();
+    ROL = d.rol || 'desconocido';
+  } catch (e) { ROL = 'desconocido'; }
+  aplicarRol();
+}
+
+function aplicarRol() {
+  document.querySelectorAll('.chip').forEach(c => {
+    const q = c.dataset.q || '';
+    if (ROL !== 'admin' && (q.startsWith('!') || q.startsWith('/'))) c.remove();
+  });
 }
 
 // Retorno del OAuth: ?sesion=...
@@ -127,8 +160,7 @@ if (qs.get('sesion')) {
   localStorage.setItem('patria_sesion', qs.get('sesion'));
   history.replaceState({}, '', '/');
 }
-if (localStorage.getItem('patria_sesion')) login.style.display = 'none';
-else if (localStorage.getItem('patria_token') === TOKEN) login.style.display = 'none';
+if (SESION || TOKEN) { login.style.display = 'none'; cargarRol(); }
 
 function burbuja(clase, contenido, fuente, mono) {
   const d = document.createElement('div');
@@ -156,7 +188,7 @@ async function preguntar(t) {
     if (t.startsWith('!')) {
       const r = await fetch(BASE + '/api/app/shell', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-App-Token': TOKEN },
+        headers: cabeceras(true),
         body: JSON.stringify({ comando: t.slice(1), confirmacion: t.includes('CONFIRMO') ? 'CONFIRMO' : '' })
       });
       const d = await r.json();
@@ -165,7 +197,7 @@ async function preguntar(t) {
     } else if (t.startsWith('/')) {
       const r = await fetch(BASE + '/api/app/agent', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-App-Token': TOKEN },
+        headers: cabeceras(true),
         body: JSON.stringify({ comando: t })
       });
       const d = await r.json();
@@ -174,7 +206,7 @@ async function preguntar(t) {
     } else {
       const r = await fetch(BASE + '/api/app/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-App-Token': TOKEN },
+        headers: cabeceras(true),
         body: JSON.stringify({ mensaje: t })
       });
       const d = await r.json();
@@ -196,6 +228,10 @@ async function preguntar(t) {
 function enviar() {
   const t = texto.value.trim();
   if (!t) return;
+  if (ROL !== 'admin' && (t.startsWith('!') || t.startsWith('/'))) {
+    burbuja('patria', 'La consola y el agente son solo para el Presidente.');
+    return;
+  }
   burbuja('yo', t);
   texto.value = ''; texto.style.height = 'auto';
   boton.disabled = true;
