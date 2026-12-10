@@ -297,6 +297,9 @@ function preguntarEnVivo(t) {
       l.textContent = '› ' + d.texto + '  (' + d.ms + ' ms)';
       pasos.appendChild(l);
       chat.scrollTop = chat.scrollHeight;
+    } else if (d.tipo === 'token') {
+      resp.textContent += d.texto;
+      chat.scrollTop = chat.scrollHeight;
     } else if (d.tipo === 'final') {
       terminado = true;
       resp.textContent = d.respuesta;

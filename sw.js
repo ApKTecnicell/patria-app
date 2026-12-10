@@ -1,4 +1,4 @@
-const CACHE = 'patria-v7';
+const CACHE = 'patria-v8';
 const ARCHIVOS = ['./', './index.html', './icono_192.png', './icono_512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
