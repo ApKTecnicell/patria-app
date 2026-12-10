@@ -62,8 +62,14 @@ button:disabled{opacity:.5}
 
 <header>
   <img src="icono_192.png" alt="Patria">
-  <div><b>Patria IA</b><span>APK · CIBERDEFENSA</span></div>
-  <div id="estado">…</div>
+  <div style="flex:1;min-width:0">
+    <b>Patria IA</b>
+    <span id="usuario">APK · CIBERDEFENSA</span>
+  </div>
+  <div id="estado" style="display:flex;align-items:center;gap:6px">
+    <span id="punto" style="width:8px;height:8px;border-radius:50%;background:#6f6f7a;display:inline-block"></span>
+    <span id="texto-estado">…</span>
+  </div>
 </header>
 
 <main id="chat">
@@ -92,6 +98,7 @@ const BASE_APP = location.origin;
 let TOKEN = localStorage.getItem('patria_token') || "";
 let SESION = localStorage.getItem('patria_sesion') || "";
 let ROL = "desconocido";
+let USUARIO = "";
 
 function cabeceras(json) {
   const h = {};
@@ -144,6 +151,17 @@ async function cargarRol() {
     const d = await r.json();
     ROL = d.rol || 'desconocido';
   } catch (e) { ROL = 'desconocido'; }
+  if (SESION) {
+    try {
+      const m = await fetch(BASE + '/api/app/auth/me', { headers: cabeceras(false) });
+      if (m.ok) {
+        const u = await m.json();
+        USUARIO = u.usuario?.email || u.usuario?.nombre || '';
+      }
+    } catch (e) {}
+  }
+  if (!USUARIO && TOKEN) USUARIO = 'Presidente · APK';
+  pintarUsuario();
   aplicarRol();
 }
 
@@ -173,6 +191,18 @@ function burbuja(clase, contenido, fuente, mono) {
   }
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
   return d;
+}
+
+function ponerEstado(online) {
+  const punto = document.getElementById('punto');
+  const txt = document.getElementById('texto-estado');
+  if (punto) punto.style.background = online ? '#22c55e' : '#ef4444';
+  if (txt) txt.textContent = online ? 'EN LÍNEA' : 'SIN ORIGEN';
+}
+
+function pintarUsuario() {
+  const u = document.getElementById('usuario');
+  if (u && USUARIO) u.textContent = USUARIO;
 }
 
 function avisoTelegram() {
@@ -211,14 +241,31 @@ async function preguntar(t) {
       });
       const d = await r.json();
       esperando.remove();
-      burbuja('patria', d.respuesta || d.detail || 'Sin respuesta.', d.fuente || '');
+      const b = burbuja('patria', d.respuesta || d.detail || 'Sin respuesta.', d.fuente || '');
+      if (Array.isArray(d.trayectoria) && d.trayectoria.length) {
+        const det = document.createElement('details');
+        det.style.cssText = 'margin-top:8px;border-top:1px dashed #26262c;padding-top:6px';
+        const sum = document.createElement('summary');
+        sum.style.cssText = 'cursor:pointer;font-size:11px;color:#fb5d06;font-family:Consolas,monospace';
+        sum.textContent = '¿Cómo lo pensé? ▾';
+        det.appendChild(sum);
+        d.trayectoria.forEach(p => {
+          const li = document.createElement('div');
+          li.style.cssText = 'font-size:11.5px;color:#a3a3af;margin:5px 0;line-height:1.45';
+          li.innerHTML = `<b style="color:#e9e9ef">${p.paso}</b>` +
+                         (p.detalle ? `<br><span style="font-family:Consolas,monospace;font-size:10px;color:#6f6f7a">${p.detalle}</span>` : '') +
+                         `<span style="float:right;font-family:Consolas,monospace;font-size:10px">${p.ms} ms</span>`;
+          det.appendChild(li);
+        });
+        b.appendChild(det);
+      }
     }
-    estado.textContent = 'EN LÍNEA';
+    ponerEstado(true);
     contarUso(t);
   } catch (e) {
     esperando.remove();
     avisoTelegram();
-    estado.textContent = 'SIN ORIGEN';
+    ponerEstado(false);
   } finally {
     boton.disabled = false;
     texto.focus();
@@ -290,8 +337,7 @@ document.querySelectorAll('.chip[data-q]').forEach(c => {
   c.onclick = () => { texto.value = c.dataset.q; enviar(); };
 });
 
-fetch(BASE + '/api/app/salud').then(r => estado.textContent = r.ok ? 'EN LÍNEA' : 'SIN ORIGEN')
-  .catch(() => estado.textContent = 'SIN ORIGEN');
+fetch(BASE + '/api/app/salud').then(r => ponerEstado(r.ok)).catch(() => ponerEstado(false));
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
