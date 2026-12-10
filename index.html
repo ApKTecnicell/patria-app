@@ -69,6 +69,10 @@ button:disabled{opacity:.5}
     <span id="usuario">APK · CIBERDEFENSA</span>
     <span id="syc" style="display:block;font-family:Consolas,monospace;font-size:10px;color:#22c55e"></span>
   </div>
+  <button id="wallet" title="Conectar wallet"
+    style="background:#121216;border:1px solid #26262c;color:#fb5d06;font-size:11px;font-family:Consolas,monospace;padding:7px 10px;border-radius:8px;margin-right:6px">
+    WALLET
+  </button>
   <div id="estado" style="display:flex;align-items:center;gap:6px">
     <span id="punto" style="width:8px;height:8px;border-radius:50%;background:#6f6f7a;display:inline-block"></span>
     <span id="texto-estado">…</span>
@@ -283,6 +287,46 @@ async function preguntar(t) {
   }
 }
 
+async function conectarWallet() {
+  const btn = document.getElementById('wallet');
+  let address = '';
+
+  if (window.ethereum) {
+    try {
+      const cuentas = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      address = cuentas[0] || '';
+    } catch (e) {
+      address = '';
+    }
+  }
+
+  if (!address) {
+    address = (prompt('Pega la dirección de tu wallet (0x...):') || '').trim();
+  }
+  if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
+    alert('Dirección no válida.');
+    return;
+  }
+
+  try {
+    const r = await fetch(BASE + '/api/app/wallet', {
+      method: 'POST',
+      headers: cabeceras(true),
+      body: JSON.stringify({ address })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      btn.textContent = d.address.slice(0, 6) + '…' + d.address.slice(-4);
+      btn.style.borderColor = '#22c55e';
+      btn.style.color = '#22c55e';
+    } else {
+      alert(d.detail || 'No se pudo vincular.');
+    }
+  } catch (e) {
+    alert('No pude alcanzar ORIGEN.');
+  }
+}
+
 function preguntarEnVivo(t) {
   const cont = burbuja('patria', '');
   const pasos = document.createElement('div');
@@ -389,6 +433,7 @@ if (!SR) {
   rec.onerror = () => { vozBtn.classList.remove('grabando'); };
 }
 
+document.getElementById('wallet').onclick = conectarWallet;
 boton.onclick = enviar;
 texto.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); }
@@ -400,6 +445,17 @@ texto.addEventListener('input', () => {
 document.querySelectorAll('.chip[data-q]').forEach(c => {
   c.onclick = () => { texto.value = c.dataset.q; enviar(); };
 });
+
+fetch(BASE + '/api/app/wallet', { headers: cabeceras(false) })
+  .then(r => r.ok ? r.json() : null)
+  .then(d => {
+    if (d && d.address) {
+      const b = document.getElementById('wallet');
+      b.textContent = d.address.slice(0, 6) + '…' + d.address.slice(-4);
+      b.style.borderColor = '#22c55e';
+      b.style.color = '#22c55e';
+    }
+  }).catch(() => {});
 
 fetch(BASE + '/api/app/salud').then(r => ponerEstado(r.ok)).catch(() => ponerEstado(false));
 
