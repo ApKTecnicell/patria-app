@@ -67,6 +67,7 @@ button:disabled{opacity:.5}
   <div style="flex:1;min-width:0">
     <b>Patria IA</b>
     <span id="usuario">APK · CIBERDEFENSA</span>
+    <span id="syc" style="display:block;font-family:Consolas,monospace;font-size:10px;color:#22c55e"></span>
   </div>
   <div id="estado" style="display:flex;align-items:center;gap:6px">
     <span id="punto" style="width:8px;height:8px;border-radius:50%;background:#6f6f7a;display:inline-block"></span>
@@ -164,6 +165,14 @@ async function cargarRol() {
   }
   if (!USUARIO && TOKEN) USUARIO = 'Presidente · APK';
   pintarUsuario();
+  if (ROL === 'admin') {
+    fetch(BASE + '/api/app/syc', { headers: cabeceras(false) })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (d && d.ok) document.getElementById('syc').textContent =
+          d.saldo.toLocaleString('es-VE') + ' SYC';
+      }).catch(() => {});
+  }
   aplicarRol();
 }
 
